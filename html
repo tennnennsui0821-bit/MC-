@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>都京府警察 勤務記録システム</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#1a1a1a;
+    color:white;
+    margin:20px;
+}
+
+h1,h2{
+    text-align:center;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+}
+
+input,textarea{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    box-sizing:border-box;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    background:#0066ff;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th,td{
+    border:1px solid #444;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#333;
+}
+
+.card{
+    background:#222;
+    padding:15px;
+    margin:10px 0;
+    border-radius:10px;
+}
+
+#adminPanel{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>都京府警察 勤務記録システム</h1>
+
+<h2>勤務記録入力</h2>
+
+<form id="recordForm">
+
+<input type="text" id="discordId" placeholder="Discord User ID" required>
+<input type="text" id="name" placeholder="氏名" required>
+<input type="text" id="department" placeholder="所属" required>
+<input type="text" id="rank" placeholder="階級" required>
+
+<input type="datetime-local" id="date" required>
+
+<input type="text" id="vehicle" placeholder="使用車両">
+<input type="text" id="callsign" placeholder="コールサイン">
+
+<input type="number" id="traffic" placeholder="交通違反取締回数" value="0">
+<input type="number" id="accident" placeholder="交通事故対応回数" value="0">
+<input type="number" id="incident" placeholder="事件対応回数" value="0">
+<input type="number" id="rule" placeholder="規約違反対応回数" value="0">
+<input type="number" id="handcuff" placeholder="手錠使用回数" value="0">
+<input type="number" id="adminTool" placeholder="管理ツール使用回数" value="0">
+
+<textarea id="adminDetail" placeholder="管理ツール対応内容・時間"></textarea>
+<textarea id="note" placeholder="備考"></textarea>
+
+<button type="submit">勤務記録を保存</button>
+
+</form>
+
+<hr>
+
+<button onclick="openAdmin()">
+管理者ページを開く
+</button>
+
+<div id="adminPanel">
+
+<h2>管理者ダッシュボード</h2>
+
+<div class="card">
+総勤務回数：<span id="totalWork">0</span>
+</div>
+
+<div class="card">
+総交通違反取締：<span id="totalTraffic">0</span>
+</div>
+
+<div class="card">
+総交通事故対応：<span id="totalAccident">0</span>
+</div>
+
+<div class="card">
+総事件対応：<span id="totalIncident">0</span>
+</div>
+
+<div class="card">
+総規約違反対応：<span id="totalRule">0</span>
+</div>
+
+<input type="text" id="search" placeholder="氏名検索">
+
+<table>
+
+<thead>
+<tr>
+<th>氏名</th>
+<th>所属</th>
+<th>階級</th>
+<th>勤務回数</th>
+<th>取締</th>
+<th>事故</th>
+<th>事件</th>
+<th>規約違反</th>
+<th>手錠</th>
+</tr>
+</thead>
+
+<tbody id="memberTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+const ADMIN_PASSWORD = "KeimuAdmin";
+
+let records =
+JSON.parse(localStorage.getItem("records")) || [];
+
+document.getElementById("recordForm")
+.addEventListener("submit",function(e){
+
+e.preventDefault();
+
+const record = {
+
+discordId:discordId.value,
+name:name.value,
+department:department.value,
+rank:rank.value,
+date:date.value,
+vehicle:vehicle.value,
+callsign:callsign.value,
+
+traffic:Number(traffic.value),
+accident:Number(accident.value),
+incident:Number(incident.value),
+rule:Number(rule.value),
+handcuff:Number(handcuff.value),
+
+adminTool:Number(adminTool.value),
+adminDetail:adminDetail.value,
+note:note.value
+
+};
+
+records.push(record);
+
+localStorage.setItem(
+"records",
+JSON.stringify(records)
+);
+
+alert("勤務記録を保存しました");
+
+this.reset();
+
+});
+
+function openAdmin(){
+
+const pass =
+prompt("管理者パスワード");
+
+if(pass !== ADMIN_PASSWORD){
+
+alert("パスワードが違います");
+return;
+
+}
+
+document.getElementById("adminPanel")
+.style.display = "block";
+
+loadStats();
+
+}
+
+function loadStats(){
+
+records =
+JSON.parse(localStorage.getItem("records")) || [];
+
+const members = {};
+
+records.forEach(r=>{
+
+if(!members[r.name]){
+
+members[r.name] = {
+
+department:r.department,
+rank:r.rank,
+
+work:0,
+traffic:0,
+accident:0,
+incident:0,
+rule:0,
+handcuff:0
+
+};
+
+}
+
+members[r.name].work++;
+members[r.name].traffic += r.traffic;
+members[r.name].accident += r.accident;
+members[r.name].incident += r.incident;
+members[r.name].rule += r.rule;
+members[r.name].handcuff += r.handcuff;
+
+});
+
+totalWork.innerText =
+records.length;
+
+totalTraffic.innerText =
+records.reduce((a,b)=>a+b.traffic,0);
+
+totalAccident.innerText =
+records.reduce((a,b)=>a+b.accident,0);
+
+totalIncident.innerText =
+records.reduce((a,b)=>a+b.incident,0);
+
+totalRule.innerText =
+records.reduce((a,b)=>a+b.rule,0);
+
+renderMembers(members);
+
+search.oninput = function(){
+renderMembers(members,this.value);
+};
+
+}
+
+function renderMembers(members,filter=""){
+
+memberTable.innerHTML = "";
+
+Object.entries(members)
+
+.filter(([name])=>
+name.toLowerCase()
+.includes(filter.toLowerCase())
+)
+
+.forEach(([name,data])=>{
+
+memberTable.innerHTML += `
+<tr>
+<td>${name}</td>
+<td>${data.department}</td>
+<td>${data.rank}</td>
+<td>${data.work}</td>
+<td>${data.traffic}</td>
+<td>${data.accident}</td>
+<td>${data.incident}</td>
+<td>${data.rule}</td>
+<td>${data.handcuff}</td>
+</tr>
+`;
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
